@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>超级群英传 · 首饰属性搭配助手</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#0f1523; --panel:#1a2234; --panel2:#202b42; --line:#2c3a55;
+  --text:#e8edf6; --muted:#8b98b0; --accent:#4f8cff; --accent2:#7c5cff;
+  --gold:#f5c44b; --good:#3ddc84; --bad:#ff5d6c; --warn:#ffb84d;
+  --zeng:#b98bff; --pei:#4fc3f7; --zhuo:#ff8a5c; --huan:#3ddc84;
+  --hover:#202b421f; --headerbg:#141b2c; --chipbg:#202b42;
+}
+html[data-theme="light"]{
+  --bg:#f4f6fb; --panel:#ffffff; --panel2:#eef1f8; --line:#e2e7f0;
+  --text:#1c2433; --muted:#6b7688; --accent:#3b82f6; --accent2:#7c5cff;
+  --gold:#d99a0b; --good:#16a34a; --bad:#e11d48; --warn:#d97706;
+  --zeng:#8b5cf6; --pei:#0ea5e9; --zhuo:#f97316; --huan:#16a34a;
+  --hover:#0b15231a; --headerbg:#ffffff; --chipbg:#eef1f8;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+/* 滚动条跟随主题 */
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px;border:2px solid var(--bg);}
+::-webkit-scrollbar-thumb:hover{background:var(--muted);}
+::-webkit-scrollbar-corner{background:var(--bg);}
+*{scrollbar-width:thin;scrollbar-color:var(--line) var(--bg);}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.6;transition:background .2s,color .2s;}
+header{position:sticky;top:0;z-index:50;background:var(--headerbg);border-bottom:1px solid var(--line);padding:14px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;transition:background .2s;}
+header h1{font-size:19px;font-weight:700;letter-spacing:.5px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+header .sub{font-size:12px;color:var(--muted);margin-left:2px;}
+.toolbar{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:13px;cursor:pointer;transition:.15s;white-space:nowrap;}
+.btn:hover{border-color:var(--accent);transform:translateY(-1px);}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;font-weight:600;color:#fff;}
+.btn.ghost{background:transparent;}
+.btn svg{width:16px;height:16px;}
+.btn.icon{width:34px;height:34px;padding:0;justify-content:center;border-radius:9px;}
+.btn.icon svg{width:18px;height:18px;}
+main{max-width:1180px;margin:0 auto;padding:22px;}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px;}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;}
+.kpi .label{font-size:12px;color:var(--muted);margin-bottom:4px;}
+.kpi .value{font-size:24px;font-weight:700;}
+.kpi .value.good{color:var(--good);}
+.kpi .value.gold{color:var(--gold);}
+.kpi .value.accent{color:var(--accent);}
+.section{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:20px;overflow:hidden;}
+.section-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+.section-head h2{font-size:15px;font-weight:700;}
+.section-head .hint{font-size:12px;color:var(--muted);}
+.section-head .right{margin-left:auto;display:flex;gap:8px;align-items:center;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);}
+th{background:var(--panel2);color:var(--muted);font-weight:600;font-size:12px;position:sticky;top:0;z-index:5;white-space:nowrap;}
+tr:hover td{background:var(--hover);}
+.tag{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid;white-space:nowrap;}
+.tag.zeng{color:var(--zeng);border-color:var(--zeng);}
+.tag.pei{color:var(--pei);border-color:var(--pei);}
+.tag.zhuo{color:var(--zhuo);border-color:var(--zhuo);}
+.tag.huan{color:var(--huan);border-color:var(--huan);}
+.badge{display:inline-block;min-width:22px;text-align:center;padding:1px 7px;border-radius:6px;font-size:12px;font-weight:700;background:var(--panel2);border:1px solid var(--line);}
+.badge.on{background:rgba(61,220,132,.15);color:var(--good);border-color:var(--good);}
+.badge.miss{background:rgba(255,93,108,.12);color:var(--bad);border-color:var(--bad);}
+.pill{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;margin:1px 2px;background:var(--chipbg);border:1px solid var(--line);}
+.pill.act{background:rgba(79,140,255,.14);color:var(--accent);border-color:var(--accent);}
+.pill.good{background:rgba(61,220,132,.12);color:var(--good);border-color:var(--good);}
+.status{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:12px;}
+.status.ok{color:var(--good);}
+.status.no{color:var(--bad);}
+.status.part{color:var(--warn);}
+.empty{padding:28px;text-align:center;color:var(--muted);font-size:13px;}
+.dropzone{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--muted);cursor:pointer;transition:.15s;margin:16px;}
+.dropzone:hover,.dropzone.drag{border-color:var(--accent);color:var(--accent);background:rgba(79,140,255,.06);}
+.dropzone svg{width:34px;height:34px;margin-bottom:8px;opacity:.7;}
+.dropzone b{color:var(--text);}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);border-radius:10px;padding:11px 20px;font-size:13px;z-index:100;opacity:0;pointer-events:none;transition:.25s;box-shadow:0 8px 30px rgba(0,0,0,.4);}
+.toast.show{opacity:1;}
+.tabbar{display:flex;gap:4px;padding:8px 10px;background:var(--panel2);border-radius:10px;}
+.tab{padding:6px 14px;border-radius:8px;font-size:13px;color:var(--muted);cursor:pointer;transition:.15s;border:1px solid transparent;}
+.tab:hover{color:var(--text);}
+.tab.active{background:var(--accent);color:#fff;font-weight:600;}
+.note{font-size:12px;color:var(--muted);padding:10px 18px;border-top:1px solid var(--line);}
+.progress{display:inline-flex;align-items:center;gap:6px;}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+.dot.on{background:var(--good);}
+.dot.miss{background:var(--bad);}
+.hidden{display:none!important;}
+
+/* ===== 卡片式首饰编辑 ===== */
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:16px;align-items:start;}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:560px){.cards{grid-template-columns:1fr;}}
+.type-col{display:flex;flex-direction:column;gap:12px;min-width:0;}
+.type-col-head{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);font-weight:700;font-size:14px;}
+.type-col-head .count{font-size:11px;color:var(--muted);font-weight:500;margin-left:auto;}
+.type-col-body{display:flex;flex-direction:column;gap:12px;}
+.col-empty{font-size:12px;color:var(--muted);text-align:center;padding:14px 6px;border:1px dashed var(--line);border-radius:9px;}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;transition:.15s;}
+.card:hover{border-color:var(--accent);transform:translateY(-2px);}
+.card-head{display:flex;align-items:center;gap:8px;}
+.card-head .nm{font-weight:700;font-size:14px;flex:1;min-width:0;}
+.card-head .del{margin-left:auto;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:13px;transition:.15s;flex-shrink:0;}
+.card-head .del:hover{border-color:var(--bad);color:var(--bad);}
+.card-meta{display:flex;align-items:center;gap:8px;}
+.card-meta .type-select{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:7px;padding:3px 8px;font-size:13px;}
+.attr-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 6px 3px 10px;border-radius:20px;font-size:12px;border:1px solid var(--line);background:var(--panel);color:var(--muted);user-select:none;transition:.12s;}
+.chip .lbl{cursor:pointer;}
+.chip.sel{background:rgba(79,140,255,.16);color:var(--accent);border-color:var(--accent);font-weight:600;}
+.chip .stepper{display:inline-flex;align-items:center;gap:2px;}
+.chip .step{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--panel2);border:1px solid var(--line);color:var(--text);font-size:13px;line-height:1;cursor:pointer;transition:.12s;font-weight:700;}
+.chip .step:hover{border-color:var(--accent);color:var(--accent);}
+.chip .step.minus:hover{border-color:var(--bad);color:var(--bad);}
+.chip .cnt{font-size:11px;min-width:16px;text-align:center;font-weight:700;color:var(--text);}
+.chip.sel .cnt{color:var(--accent);}
+.card-empty{font-size:12px;color:var(--muted);}
+.view-toggle{display:flex;gap:4px;background:var(--panel2);border-radius:10px;padding:4px;}
+.view-toggle .vt{padding:5px 12px;border-radius:7px;font-size:12px;color:var(--muted);cursor:pointer;border:none;background:transparent;}
+.view-toggle .vt.active{background:var(--accent);color:#fff;font-weight:600;}
+/* 表格视图：输入框/下拉统一跟随主题 */
+#tableView input[type=text],#tableView input[type=number],#tableView select{background:var(--panel2)!important;border:1px solid var(--line)!important;color:var(--text)!important;}
+#tableView input[type=number]{width:52px;padding:4px 6px;border-radius:6px;font-size:13px;text-align:center;-moz-appearance:textfield;appearance:textfield;}
+#tableView input::-webkit-outer-spin-button,#tableView input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+#tableView input:focus,#tableView select:focus{outline:none;border-color:var(--accent)!important;}
+#tableView select{color-scheme:light;}html[data-theme="dark"] #tableView select{color-scheme:dark;}
+/* ===== 弹窗 ===== */
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(3px);}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.5);overflow:hidden;}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);}
+.modal-head h3{font-size:15px;font-weight:700;}
+.modal-body{padding:18px 20px;display:flex;flex-direction:column;gap:14px;}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field span{font-size:12px;color:var(--muted);}
+.field input{background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:9px 12px;font-size:14px;width:100%;}
+.field input:focus{outline:none;border-color:var(--accent);}
+.modal-foot{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--line);}
+.icon-btn{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:14px;transition:.15s;}
+.icon-btn:hover{border-color:var(--bad);color:var(--bad);}
+.attr-name-cell{display:flex;align-items:center;gap:8px;}
+.attr-del{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:11px;opacity:0;transition:.15s;flex-shrink:0;}
+tr:hover .attr-del{opacity:1;}
+.attr-del:hover{border-color:var(--bad);color:var(--bad);}
+.attr-edit{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:11px;opacity:0;transition:.15s;flex-shrink:0;}
+tr:hover .attr-edit{opacity:1;}
+.attr-edit:hover{border-color:var(--accent);color:var(--accent);}
+/* ===== 缺口清单 ===== */
+.gap-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:16px;}
+@media(max-width:900px){.gap-grid{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:560px){.gap-grid{grid-template-columns:1fr;}}
+.gap-col{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;}
+.gap-col-head{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;}
+.gap-col-head .count{margin-left:auto;font-size:11px;color:var(--muted);font-weight:500;}
+.gap-list{display:flex;flex-wrap:wrap;gap:5px;}
+.gap-tag{display:inline-block;padding:3px 9px;border-radius:7px;font-size:12px;background:var(--panel);border:1px solid var(--line);cursor:pointer;transition:.12s;}
+.gap-tag:hover{border-color:var(--accent);color:var(--accent);}
+.gap-tag .eff{display:none;}
+.gap-none{font-size:12px;color:var(--good);text-align:center;padding:10px 4px;}
+/* ===== 联动高亮 ===== */
+tr.attr-row{cursor:pointer;}
+tr.attr-row.selected td{background:rgba(79,140,255,.12)!important;}
+.card.highlight{border-color:var(--accent);box-shadow:0 0 0 2px rgba(79,140,255,.35);}
+.card.dim{opacity:.4;}
+.chip.hl{border-color:var(--accent);color:var(--accent);font-weight:600;}
+/* ===== 通用弹窗选择 ===== */
+.modal-actions{display:flex;flex-direction:column;gap:8px;}
+.choice-btn{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;text-align:left;font-size:13px;transition:.12s;}
+.choice-btn:hover{border-color:var(--accent);}
+.choice-btn .t{font-weight:600;}
+.choice-btn .d{font-size:12px;color:var(--muted);}
+.choice-btn:hover .d{color:var(--text);}
+/* ===== 空状态引导 ===== */
+.onboard{max-width:520px;margin:0 auto;padding:28px 20px;text-align:center;}
+.onboard h3{font-size:16px;font-weight:700;margin-bottom:6px;}
+.onboard p{font-size:13px;color:var(--muted);margin-bottom:20px;}
+.onboard .steps{display:flex;flex-direction:column;gap:10px;text-align:left;margin-bottom:22px;}
+.onboard .step{display:flex;gap:12px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;}
+.onboard .step .num{width:22px;height:22px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;}
+.onboard .step .txt{font-size:13px;}
+.onboard .step .txt b{display:block;margin-bottom:2px;}
+.onboard .step .txt span{color:var(--muted);font-size:12px;}
+.onboard .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+@media(max-width:640px){
+  main{padding:12px;}
+  header{padding:12px;}
+  .kpis{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>超级群英传 · 首饰属性搭配助手</h1>
+  <span class="sub">四部位激活规则 · 簪 佩 镯 环</span>
+  <div class="toolbar">
+    <button class="btn icon" id="themeToggle" title="切换暗色/亮色模式">
+      <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1111.2 3 7 7 0 0021 12.8z"/></svg>
+      <svg id="iconSun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <button class="btn ghost" id="btnImport" onclick="document.getElementById('fileInput').click()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>
+      导入Excel
+    </button>
+    <button class="btn ghost" onclick="exportExcel()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21V9m0 0l-4 4m4-4l4 4M4 3h16"/></svg>
+      导出Excel
+    </button>
+    <button class="btn" onclick="loadSample()">载入示例</button>
+    <button class="btn" onclick="clearData()">清空</button>
+  </div>
+</header>
+
+<main>
+  <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none">
+
+  <div id="emptyState" class="section hidden">
+    <div class="onboard">
+      <h3>欢迎使用首饰属性搭配助手 👋</h3>
+      <p>记录你的首饰，自动分析哪些属性能凑齐「簪·佩·镯·环」四部位激活生效</p>
+      <div class="steps">
+        <div class="step"><span class="num">1</span><div class="txt"><b>导入已有表格</b><span>点击下方按钮导入你的 Excel，或直接载入示例数据</span></div></div>
+        <div class="step"><span class="num">2</span><div class="txt"><b>记录首饰属性</b><span>给每件首饰点选它拥有的属性词缀</span></div></div>
+        <div class="step"><span class="num">3</span><div class="txt"><b>查看搭配分析</b><span>自动告诉你哪些属性已可激活、还缺哪个部位</span></div></div>
+      </div>
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()" style="margin:0 0 16px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>
+        <div><b>点击或拖拽 Excel 文件到此处导入</b></div>
+        <div style="margin-top:6px;font-size:12px">支持 .xlsx / .xls / .csv</div>
+      </div>
+      <div class="btns">
+        <button class="btn primary" onclick="loadSample()">载入示例数据体验</button>
+        <button class="btn" onclick="addJewelry()">直接添加首饰</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mainContent" class="hidden">
+    <!-- KPI -->
+    <div class="kpis" id="kpis"></div>
+
+    <!-- 搭配分析 -->
+    <div class="section">
+      <div class="section-head">
+        <h2>属性搭配分析</h2>
+        <span class="hint">同一属性凑齐 簪·佩·镯·环 四部位即可激活</span>
+        <div class="right">
+          <button class="btn" onclick="openAttrModal()">＋ 添加属性</button>
+          <div class="tabbar">
+            <div class="tab active" data-filter="all" onclick="setFilter('all',this)">全部</div>
+            <div class="tab" data-filter="ok" onclick="setFilter('ok',this)">可激活</div>
+            <div class="tab" data-filter="no" onclick="setFilter('no',this)">还缺部位</div>
+          </div>
+        </div>
+      </div>
+      <div style="overflow-x:auto;max-height:520px;overflow-y:auto;">
+        <table>
+          <thead><tr>
+            <th>属性</th><th>属性效果</th><th>簪</th><th>佩</th><th>镯</th><th>环</th><th>进度</th><th>状态</th><th>还差部位</th>
+          </tr></thead>
+          <tbody id="analysisBody"></tbody>
+        </table>
+      </div>
+      <div class="note">💡 四个不同部位（簪、佩、镯、环）各有一件首饰带同一属性时，该属性即可激活生效。</div>
+    </div>
+
+    <!-- 缺口清单 -->
+    <div class="section">
+      <div class="section-head">
+        <h2>缺口清单</h2>
+        <span class="hint">按部位反向查看：每个部位还缺哪些属性，刷到新首饰时对照补充</span>
+      </div>
+      <div id="gapView"></div>
+    </div>
+
+    <!-- 首饰清单 -->
+    <div class="section">
+      <div class="section-head">
+        <h2>我的首饰清单</h2>
+        <span class="hint">点标签或 ＋ 增加，点 － 减少，数量实时更新</span>
+        <div class="right">
+          <div class="view-toggle">
+            <button class="vt active" data-view="card" onclick="setView('card',this)">卡片</button>
+            <button class="vt" data-view="table" onclick="setView('table',this)">表格</button>
+          </div>
+          <button class="btn primary" onclick="addJewelry()">＋ 添加首饰</button>
+        </div>
+      </div>
+      <div id="cardView"></div>
+      <div id="tableView" class="hidden" style="overflow-x:auto;max-height:520px;overflow-y:auto;">
+        <table>
+          <thead id="jewelryHead"></thead>
+          <tbody id="jewelryBody"></tbody>
+        </table>
+      </div>
+      <div class="note">📌 数据保存在浏览器本地（localStorage），关闭页面不会丢失；换设备请用「导出Excel」备份，再在新设备「导入Excel」。</div>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<!-- 属性编辑弹窗 -->
+<div class="modal-mask hidden" id="attrModal" onclick="if(event.target===this)closeAttrModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>添加属性</h3>
+      <button class="icon-btn" onclick="closeAttrModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="field"><span>属性名称</span><input type="text" id="attrNameInput" placeholder="如：开朗"></label>
+      <label class="field"><span>属性效果（描述）</span><input type="text" id="attrEffectInput" placeholder="如：受到吴国将领的伤害降低%"></label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeAttrModal()">取消</button>
+      <button class="btn primary" onclick="saveAttr()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 添加首饰弹窗 -->
+<div class="modal-mask hidden" id="jewelryModal" onclick="if(event.target===this)closeJewelryModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>添加首饰</h3>
+      <button class="icon-btn" onclick="closeJewelryModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <label class="field"><span>首饰名称</span><input type="text" id="jewelryNameInput" placeholder="如：鎏金铜簪"></label>
+      <label class="field"><span>类型</span>
+        <select id="jewelryTypeInput" style="background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:9px 12px;font-size:14px;width:100%;color-scheme:dark;">
+          <option value="簪">簪</option><option value="佩">佩</option><option value="镯">镯</option><option value="环">环</option>
+        </select>
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeJewelryModal()">取消</button>
+      <button class="btn primary" onclick="saveJewelry()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 导入选项弹窗 -->
+<div class="modal-mask hidden" id="importModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>导入数据</h3>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--muted)">检测到已有数据，请选择导入方式：</p>
+      <div class="modal-actions">
+        <button class="choice-btn" onclick="confirmImport('overwrite')">
+          <span class="t">覆盖导入</span><span class="d">用导入文件完全替换当前数据</span>
+        </button>
+        <button class="choice-btn" onclick="confirmImport('merge')">
+          <span class="t">合并导入</span><span class="d">按首饰名合并，同名首饰更新属性、新增首饰追加</span>
+        </button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeImportModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+// ============ 默认属性列表 ============
+const DEFAULT_ATTRS = [
+  {name:'任性', effect:'受到群雄将领的伤害降低%'},
+  {name:'美丽', effect:'对吴国将领伤害+%'},
+  {name:'可爱', effect:'受到士兵武力伤害降低%'},
+  {name:'睿智', effect:'敌将智力降低%'},
+  {name:'知性', effect:'智力+%'},
+  {name:'文静', effect:'技能防御+%'},
+  {name:'活泼', effect:'造成技能伤害+%'},
+  {name:'天真', effect:'士兵属性+%'},
+  {name:'直率', effect:'受到蜀国将领的伤害降低%'},
+  {name:'腼腆', effect:'受到魏国将领的伤害降低%'},
+  {name:'英姿', effect:'武力+%'},
+  {name:'善良', effect:'对群雄将领伤害+%'},
+  {name:'贤惠', effect:'物理防御+%'},
+  {name:'端庄', effect:'敌将统帅降低%'},
+  {name:'甜美', effect:'对蜀国奖励伤害+%'},
+  {name:'开朗', effect:'受到吴国将领的伤害降低%'},
+];
+
+const SAMPLE = [
+  {name:'鎏金铜簪', type:'簪', attrs:{任性:1,美丽:1,天真:1,直率:1}},
+  {name:'檀香木簪', type:'簪', attrs:{美丽:1,可爱:1,腼腆:1}},
+  {name:'翡翠玉簪', type:'簪', attrs:{英姿:1,甜美:1}},
+  {name:'鎏金铜佩', type:'佩', attrs:{睿智:1,文静:1,善良:1}},
+  {name:'檀香木佩', type:'佩', attrs:{睿智:1,知性:1,直率:2,开朗:1}},
+  {name:'翡翠玉佩', type:'佩', attrs:{任性:1,善良:1,贤惠:1}},
+  {name:'龙凤金佩', type:'佩', attrs:{可爱:1}},
+  {name:'檀香木镯', type:'镯', attrs:{任性:2,知性:1}},
+  {name:'鎏金铜镯', type:'镯', attrs:{任性:1,可爱:2,知性:1}},
+  {name:'翡翠玉镯', type:'镯', attrs:{任性:1,美丽:1,睿智:1,甜美:1}},
+  {name:'檀香木环', type:'环', attrs:{任性:1,可爱:1,直率:1}},
+  {name:'鎏金铜环', type:'环', attrs:{可爱:1,文静:1}},
+  {name:'龙凤金环', type:'环', attrs:{活泼:1}},
+  {name:'翡翠玉环', type:'环', attrs:{可爱:1,英姿:1,端庄:1}},
+];
+
+const TYPE_ORDER = ['簪','佩','镯','环'];
+const TYPE_CLASS = {簪:'zeng',佩:'pei',镯:'zhuo',环:'huan'};
+const LS_KEY = 'jewelry_attr_data_v1';
+const LS_THEME = 'jewelry_theme';
+
+let state = { attrs: [...DEFAULT_ATTRS], items: [] };
+let currentFilter = 'all';
+let currentView = 'card';
+let highlightAttr = null; // 联动高亮的属性名
+let pendingImport = null; // 待确认的导入数据
+
+// ============ 本地存储 ============
+function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e){} }
+function load() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) { const d = JSON.parse(raw); if (d && d.attrs && d.items) { state = d; return true; } }
+  } catch(e){}
+  return false;
+}
+function clearData() {
+  if (!confirm('确定清空所有数据吗？此操作不可撤销。')) return;
+  state = { attrs: [...DEFAULT_ATTRS], items: [] };
+  save(); render(); toast('已清空数据');
+}
+function loadSample() {
+  state = { attrs: [...DEFAULT_ATTRS], items: JSON.parse(JSON.stringify(SAMPLE)) };
+  save(); render(); toast('已载入示例数据');
+}
+
+// ============ 主题切换 ============
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('iconMoon').classList.toggle('hidden', theme === 'light');
+  document.getElementById('iconSun').classList.toggle('hidden', theme !== 'light');
+  try { localStorage.setItem(LS_THEME, theme); } catch(e){}
+}
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme');
+  applyTheme(cur === 'light' ? 'dark' : 'light');
+}
+
+// ============ 渲染 ============
+function render() {
+  const empty = state.items.length === 0;
+  document.getElementById('emptyState').classList.toggle('hidden', !empty);
+  document.getElementById('mainContent').classList.toggle('hidden', empty);
+  if (empty) return;
+  renderKPI(); renderAnalysis(); renderGap(); renderCards(); renderTable();
+}
+
+function renderKPI() {
+  const items = state.items;
+  const total = items.length;
+  const activatable = state.attrs.filter(a => canActivate(a.name)).length;
+  const nearDone = state.attrs.filter(a => missingParts(a.name).length === 1).length;
+  const attrCount = new Set();
+  items.forEach(it => Object.keys(it.attrs||{}).forEach(k => { if(it.attrs[k]>0) attrCount.add(k); }));
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi"><div class="label">首饰总数</div><div class="value accent">${total}</div></div>
+    <div class="kpi"><div class="label">已拥有属性种类</div><div class="value gold">${attrCount.size}</div></div>
+    <div class="kpi"><div class="label">可激活属性</div><div class="value good">${activatable}</div></div>
+    <div class="kpi"><div class="label">只差1个部位</div><div class="value gold">${nearDone}</div></div>
+  `;
+}
+
+function partsOf(attrName) {
+  const res = {簪:[],佩:[],镯:[],环:[]};
+  state.items.forEach(it => { if (it.attrs && it.attrs[attrName] > 0 && res[it.type]) res[it.type].push(it.name); });
+  return res;
+}
+function missingParts(attrName) { const p = partsOf(attrName); return TYPE_ORDER.filter(t => p[t].length === 0); }
+function canActivate(attrName) { return missingParts(attrName).length === 0; }
+
+function renderAnalysis() {
+  const tbody = document.getElementById('analysisBody');
+  const rows = [];
+  state.attrs.forEach(attr => {
+    const miss = missingParts(attr.name);
+    const ok = miss.length === 0;
+    if (currentFilter === 'ok' && !ok) return;
+    if (currentFilter === 'no' && ok) return;
+    rows.push({attr, miss, ok});
+  });
+  // 按完成度排序：可激活(4/4)最前，只差1个(3/4)其次，依次，最后是完全缺的
+  rows.sort((a, b) => a.miss.length - b.miss.length);
+  if (rows.length === 0) { tbody.innerHTML = '<tr><td colspan="9" class="empty">暂无匹配的属性</td></tr>'; return; }
+  tbody.innerHTML = rows.map(({attr, miss, ok}) => {
+    const parts = partsOf(attr.name);
+    const done = 4 - miss.length;
+    const attrIdx = state.attrs.indexOf(attr);
+    const sel = highlightAttr === attr.name ? ' selected' : '';
+    return `<tr class="attr-row${sel}" data-attr="${esc(attr.name)}" onclick="toggleHighlight('${esc(attr.name)}')">
+      <td><div class="attr-name-cell"><b>${attr.name}</b><button class="attr-edit" title="编辑" onclick="event.stopPropagation();editAttr(${attrIdx})">✎</button><button class="attr-del" title="删除" onclick="event.stopPropagation();delAttr(${attrIdx})">✕</button></div></td>
+      <td style="color:var(--muted);font-size:12px">${attr.effect || '—'}</td>
+      ${TYPE_ORDER.map(t => parts[t].length > 0
+        ? `<td><span class="badge on">✓</span> <span class="mono">${parts[t].join('、')}</span></td>`
+        : `<td><span class="badge miss">缺</span></td>`).join('')}
+      <td><div class="progress">${TYPE_ORDER.map(t => `<span class="dot ${parts[t].length?'on':'miss'}"></span>`).join('')}<span class="mono">${done}/4</span></div></td>
+      <td>${ok ? '<span class="status ok">✅ 可激活</span>' : `<span class="status no">❌ 缺 ${miss.length} 部位</span>`}</td>
+      <td>${ok ? '<span class="pill good">—</span>' : miss.map(m => `<span class="pill">${m}</span>`).join(' ')}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ===== 缺口清单（反向视图） =====
+function renderGap() {
+  const container = document.getElementById('gapView');
+  // 对每个部位，统计所有属性中该部位缺失的属性
+  const cols = TYPE_ORDER.map(type => {
+    const missing = state.attrs.filter(a => missingParts(a.name).includes(type));
+    return { type, missing };
+  });
+  container.innerHTML = `<div class="gap-grid">${cols.map(col => {
+    const listHtml = col.missing.length === 0
+      ? '<div class="gap-none">✅ 该部位已无缺口</div>'
+      : col.missing.map(a => `<span class="gap-tag" title="${esc(a.effect||'')}" onclick="highlightGapAttr('${esc(a.name)}')">${a.name}</span>`).join('');
+    return `<div class="gap-col">
+      <div class="gap-col-head"><span class="tag ${TYPE_CLASS[col.type]}">${col.type}</span><span class="count">缺 ${col.missing.length} 个属性</span></div>
+      <div class="gap-list">${listHtml}</div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+// ===== 联动高亮 =====
+function toggleHighlight(attrName) {
+  highlightAttr = (highlightAttr === attrName) ? null : attrName;
+  renderAnalysis();
+  renderCards();
+  renderTable();
+}
+function highlightGapAttr(attrName) {
+  highlightAttr = attrName;
+  renderAnalysis();
+  renderCards();
+  renderTable();
+  // 滚动到搭配分析区
+  document.querySelector('.section').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ===== 卡片视图 =====
+function renderCards() {
+  const container = document.getElementById('cardView');
+  if (state.items.length === 0) {
+    container.innerHTML = '<div class="empty">暂无首饰，点击「添加首饰」或「载入示例」</div>';
+    return;
+  }
+  // 按类型分组，簪/佩/镯/环 四栏并排
+  const cols = TYPE_ORDER.map(t => {
+    const items = state.items.filter(it => it.type === t);
+    return { type: t, items };
+  });
+  container.innerHTML = `<div class="cards">${cols.map(col => {
+    const bodyHtml = col.items.length === 0
+      ? '<div class="col-empty">暂无</div>'
+      : col.items.map(it => cardHtml(it)).join('');
+    return `<div class="type-col">
+      <div class="type-col-head"><span class="tag ${TYPE_CLASS[col.type]}">${col.type}</span><span class="count">${col.items.length} 件</span></div>
+      <div class="type-col-body">${bodyHtml}</div>
+    </div>`;
+  }).join('')}</div>`;
+
+  bindCardEvents(container);
+}
+
+function cardHtml(it) {
+  const idx = state.items.indexOf(it);
+  const chips = state.attrs.map(a => {
+    const v = it.attrs[a.name] || 0;
+    const hl = (highlightAttr === a.name && v > 0) ? ' hl' : '';
+    if (v > 0) {
+      return `<span class="chip sel${hl}" title="${esc(a.effect)}"><span class="lbl">${a.name}</span><span class="stepper"><span class="step minus" data-idx="${idx}" data-attr="${esc(a.name)}">−</span><span class="cnt">${v}</span><span class="step plus" data-idx="${idx}" data-attr="${esc(a.name)}">＋</span></span></span>`;
+    } else {
+      return `<span class="chip" title="${esc(a.effect)}"><span class="lbl" data-idx="${idx}" data-attr="${esc(a.name)}">${a.name}</span><span class="step plus" data-idx="${idx}" data-attr="${esc(a.name)}">＋</span></span>`;
+    }
+  }).join('');
+  // 高亮逻辑：当前有选中属性时，带该属性的卡片高亮，其余变暗
+  let extra = '';
+  if (highlightAttr) {
+    const has = (it.attrs[highlightAttr] || 0) > 0;
+    extra = has ? ' highlight' : ' dim';
+  }
+  return `<div class="card${extra}">
+    <div class="card-head">
+      <span class="nm">${esc(it.name)}</span>
+      <button class="del" title="删除" onclick="delItem(${idx})">✕</button>
+    </div>
+    <div class="card-meta">
+      <select class="type-select" onchange="changeType(${idx},this.value)">
+        ${TYPE_ORDER.map(t => `<option value="${t}" ${it.type===t?'selected':''}>${t}</option>`).join('')}
+      </select>
+    </div>
+    <div class="attr-chips">${chips}</div>
+  </div>`;
+}
+
+function bindCardEvents(container) {
+  container.querySelectorAll('.step.plus').forEach(el => {
+    el.addEventListener('click', (e) => { e.stopPropagation(); incAttr(parseInt(el.dataset.idx), el.dataset.attr); });
+  });
+  container.querySelectorAll('.step.minus').forEach(el => {
+    el.addEventListener('click', (e) => { e.stopPropagation(); decAttr(parseInt(el.dataset.idx), el.dataset.attr); });
+  });
+  container.querySelectorAll('.chip .lbl').forEach(el => {
+    el.addEventListener('click', () => { incAttr(parseInt(el.dataset.idx), el.dataset.attr); });
+  });
+}
+
+function incAttr(idx, attr) {
+  const it = state.items[idx];
+  it.attrs[attr] = (it.attrs[attr] || 0) + 1;
+  save(); render();
+}
+function decAttr(idx, attr) {
+  const it = state.items[idx];
+  const cur = it.attrs[attr] || 0;
+  if (cur <= 1) { delete it.attrs[attr]; }
+  else { it.attrs[attr] = cur - 1; }
+  save(); render();
+}
+
+// ===== 表格视图 =====
+function renderTable() {
+  const head = document.getElementById('jewelryHead');
+  head.innerHTML = `<tr><th style="min-width:110px">首饰名称</th><th style="min-width:60px">类型</th>${state.attrs.map(a => `<th style="text-align:center">${a.name}</th>`).join('')}<th></th></tr>`;
+  const sorted = sortItems();
+  const body = document.getElementById('jewelryBody');
+  if (sorted.length === 0) { body.innerHTML = '<tr><td colspan="20" class="empty">暂无首饰</td></tr>'; return; }
+  body.innerHTML = sorted.map(it => {
+    const idx = state.items.indexOf(it);
+    const dim = highlightAttr && (it.attrs[highlightAttr]||0) === 0 ? ' style="opacity:.35"' : '';
+    return `<tr${dim}>
+      <td><input type="text" value="${esc(it.name)}" style="width:110px;padding:4px 6px;border-radius:6px;font-size:13px" onchange="renameItem(${idx},this.value)"></td>
+      <td><select style="background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:4px;font-size:13px" onchange="changeType(${idx},this.value)">${TYPE_ORDER.map(t => `<option value="${t}" ${it.type===t?'selected':''}>${t}</option>`).join('')}</select></td>
+      ${state.attrs.map(a => { const v = it.attrs[a.name]||0; const hl = highlightAttr===a.name && v>0 ? ' style="outline:2px solid var(--accent);outline-offset:-2px"' : ''; return `<td style="text-align:center"${hl}><input type="number" min="0" value="${v}" onchange="setAttr(${idx},'${a.name}',this.value)"></td>`; }).join('')}
+      <td><button class="icon-btn" style="width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer" title="删除" onclick="delItem(${idx})">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function sortItems() {
+  return [...state.items].sort((a,b) => {
+    const ia = TYPE_ORDER.indexOf(a.type), ib = TYPE_ORDER.indexOf(b.type);
+    return (ia<0?99:ia) - (ib<0?99:ib);
+  });
+}
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ============ 编辑操作 ============
+function setAttr(idx, attr, val) {
+  const n = parseInt(val) || 0;
+  if (n <= 0) delete state.items[idx].attrs[attr]; else state.items[idx].attrs[attr] = n;
+  save(); render();
+}
+function renameItem(idx, name) { if (!name.trim()) return render(); state.items[idx].name = name.trim(); save(); render(); }
+function changeType(idx, type) { state.items[idx].type = type; save(); render(); }
+function delItem(idx) { if (!confirm(`确定删除「${state.items[idx].name}」吗？`)) return; state.items.splice(idx,1); save(); render(); }
+function addJewelry() {
+  document.getElementById('jewelryNameInput').value = '';
+  document.getElementById('jewelryTypeInput').value = '簪';
+  document.getElementById('jewelryModal').classList.remove('hidden');
+  document.getElementById('jewelryNameInput').focus();
+}
+function closeJewelryModal() { document.getElementById('jewelryModal').classList.add('hidden'); }
+function saveJewelry() {
+  const name = document.getElementById('jewelryNameInput').value.trim();
+  if (!name) { toast('请填写首饰名称'); return; }
+  const type = document.getElementById('jewelryTypeInput').value;
+  state.items.push({name, type, attrs:{}});
+  save(); render();
+  closeJewelryModal();
+  toast('已添加首饰');
+}
+
+// ============ 属性管理 ============
+let editingAttrIdx = null; // 编辑中的属性索引，null 表示新增
+function openAttrModal(idx) {
+  editingAttrIdx = (typeof idx === 'number') ? idx : null;
+  document.getElementById('attrNameInput').value = editingAttrIdx !== null ? state.attrs[editingAttrIdx].name : '';
+  document.getElementById('attrEffectInput').value = editingAttrIdx !== null ? (state.attrs[editingAttrIdx].effect || '') : '';
+  document.querySelector('#attrModal h3').textContent = editingAttrIdx !== null ? '编辑属性' : '添加属性';
+  document.getElementById('attrModal').classList.remove('hidden');
+  document.getElementById('attrNameInput').focus();
+}
+function closeAttrModal() {
+  document.getElementById('attrModal').classList.add('hidden');
+  editingAttrIdx = null;
+}
+function saveAttr() {
+  const name = document.getElementById('attrNameInput').value.trim();
+  const effect = document.getElementById('attrEffectInput').value.trim();
+  if (!name) { toast('请填写属性名称'); return; }
+  // 查重（编辑时排除自身）
+  const dup = state.attrs.some((a, i) => a.name === name && i !== editingAttrIdx);
+  if (dup) { toast('该属性已存在'); return; }
+  if (editingAttrIdx !== null) {
+    // 编辑：更新名称和描述；若有首饰已引用旧名，同步改名
+    const oldName = state.attrs[editingAttrIdx].name;
+    state.attrs[editingAttrIdx] = { name, effect };
+    if (oldName !== name) {
+      state.items.forEach(it => {
+        if (it.attrs[oldName] !== undefined) { it.attrs[name] = it.attrs[oldName]; delete it.attrs[oldName]; }
+      });
+    }
+    toast('属性已更新');
+  } else {
+    state.attrs.push({ name, effect });
+    toast('属性已添加');
+  }
+  save(); render();
+  closeAttrModal();
+}
+function editAttr(idx) { openAttrModal(idx); }
+function delAttr(idx) {
+  const attr = state.attrs[idx];
+  if (!confirm(`确定删除属性「${attr.name}」吗？相关首饰上的该属性也会被清除。`)) return;
+  const name = attr.name;
+  state.attrs.splice(idx, 1);
+  state.items.forEach(it => { if (it.attrs[name] !== undefined) delete it.attrs[name]; });
+  save(); render();
+  toast('属性已删除');
+}
+
+// ============ 视图切换 ============
+function setView(v, el) {
+  currentView = v;
+  document.querySelectorAll('.view-toggle .vt').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('cardView').classList.toggle('hidden', v !== 'card');
+  document.getElementById('tableView').classList.toggle('hidden', v !== 'table');
+}
+
+// ============ 筛选 ============
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderAnalysis();
+}
+
+// ============ Excel 导入 ============
+function handleFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), {type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const json = XLSX.utils.sheet_to_json(ws, {header:1, defval:null});
+      parseSheet(json);
+      toast('导入成功！');
+    } catch(err) { toast('导入失败：文件格式无法识别'); console.error(err); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+function parseSheet(rows) {
+  if (!rows || rows.length < 2) { toast('表格内容为空'); return; }
+  let headerIdx = -1, headerRow = null;
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i] || [];
+    if (r.some(c => c === '首饰名称' || c === '类型' || c === '名称')) { headerIdx = i; headerRow = r; break; }
+  }
+  if (headerIdx < 0) { toast('未找到表头（需含「首饰名称」列）'); return; }
+  const nameCol = headerRow.findIndex(c => c === '首饰名称' || c === '名称');
+  const typeCol = headerRow.findIndex(c => c === '类型');
+  const attrCols = [];
+  headerRow.forEach((c, i) => {
+    if (i !== nameCol && i !== typeCol && c && typeof c === 'string' && c.trim()) attrCols.push({idx:i, name:String(c).trim()});
+  });
+  const newAttrs = attrCols.map(a => DEFAULT_ATTRS.find(x => x.name === a.name) || {name:a.name, effect:''});
+  const newItems = [];
+  for (let i = headerIdx + 1; i < rows.length; i++) {
+    const r = rows[i] || [];
+    const name = r[nameCol];
+    if (!name || String(name).trim() === '') continue;
+    const type = (r[typeCol] || '簪').toString().trim() || '簪';
+    const attrs = {};
+    attrCols.forEach(ac => { const v = r[ac.idx]; if (v !== null && v !== undefined && v !== '' && Number(v) > 0) attrs[ac.name] = Number(v); });
+    newItems.push({name:String(name).trim(), type, attrs});
+  }
+  if (newItems.length === 0) { toast('未解析到首饰数据'); return; }
+  const imported = { attrs: newAttrs, items: newItems };
+  // 若已有数据，弹窗让用户选覆盖或合并；否则直接导入
+  if (state.items.length > 0) {
+    pendingImport = imported;
+    document.getElementById('importModal').classList.remove('hidden');
+  } else {
+    state = imported;
+    save(); render();
+    toast(`已导入 ${newItems.length} 件首饰`);
+  }
+}
+function closeImportModal() {
+  document.getElementById('importModal').classList.add('hidden');
+  pendingImport = null;
+}
+function confirmImport(mode) {
+  if (!pendingImport) return;
+  const imported = pendingImport;
+  if (mode === 'overwrite') {
+    state = imported;
+    toast(`已覆盖导入 ${imported.items.length} 件首饰`);
+  } else if (mode === 'merge') {
+    // 合并属性列表（保留现有属性，追加新属性）
+    imported.attrs.forEach(a => {
+      if (!state.attrs.some(x => x.name === a.name)) state.attrs.push(a);
+    });
+    // 合并首饰：同名更新属性（取较大值），新名追加
+    imported.items.forEach(imp => {
+      const exist = state.items.find(it => it.name === imp.name);
+      if (exist) {
+        exist.type = imp.type || exist.type;
+        Object.keys(imp.attrs).forEach(k => {
+          exist.attrs[k] = Math.max(exist.attrs[k] || 0, imp.attrs[k] || 0);
+        });
+      } else {
+        state.items.push(JSON.parse(JSON.stringify(imp)));
+      }
+    });
+    toast(`已合并导入 ${imported.items.length} 件首饰`);
+  }
+  save(); render();
+  closeImportModal();
+}
+
+// ============ Excel 导出 ============
+function exportExcel() {
+  if (state.items.length === 0) { toast('暂无数据可导出'); return; }
+  const header = ['首饰名称','类型',...state.attrs.map(a => a.name)];
+  const rows = state.items.map(it => [it.name, it.type, ...state.attrs.map(a => it.attrs[a.name]||'')]);
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
+  XLSX.utils.book_append_sheet(wb, ws, '首饰属性数量');
+  const attrData = [['序号','属性名称','属性效果'], ...state.attrs.map((a,i)=>[i+1,a.name,a.effect])];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(attrData), '属性列表');
+  XLSX.writeFile(wb, '超级群英传-首饰属性数量统计表.xlsx');
+  toast('已导出 Excel');
+}
+
+// ============ 拖拽导入 ============
+const dz = document.getElementById('dropzone');
+if (dz) {
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+  dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); handleFile(e.dataTransfer.files[0]); });
+}
+document.getElementById('fileInput').addEventListener('change', e => { handleFile(e.target.files[0]); e.target.value=''; });
+
+// ============ Toast ============
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ============ 初始化 ============
+(function init() {
+  // 主题
+  const savedTheme = (() => { try { return localStorage.getItem(LS_THEME); } catch(e){ return null; } })();
+  applyTheme(savedTheme || 'dark');
+  document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+  // 弹窗回车提交 / Esc 关闭
+  document.getElementById('attrNameInput').addEventListener('keydown', e => { if (e.key === 'Enter') saveAttr(); });
+  document.getElementById('attrEffectInput').addEventListener('keydown', e => { if (e.key === 'Enter') saveAttr(); });
+  document.getElementById('jewelryNameInput').addEventListener('keydown', e => { if (e.key === 'Enter') saveJewelry(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAttrModal(); closeJewelryModal(); closeImportModal(); } });
+  // 数据
+  if (!load()) { loadSample(); } else { render(); }
+})();
+</script>
+</body>
+</html>
