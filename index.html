@@ -4,7 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>超级群英传 · 首饰属性搭配助手</title>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<!-- SheetJS：优先加载本地副本，失败时回退 CDN（保证离线/内网也能导入导出 Excel） -->
+<script src="vendor/xlsx.full.min.js"></script>
+<script>
+  if(typeof XLSX === 'undefined'){
+    document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>');
+  }
+</script>
 <style>
 :root{
   --bg:#0f1523; --panel:#1a2234; --panel2:#202b42; --line:#2c3a55;
